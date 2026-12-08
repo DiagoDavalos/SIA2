@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Cronograma de vencimientos{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h3 class="mb-0">Cronograma de vencimientos</h3><small class="text-muted">Al {{ hoy|fecha }} · letras pendientes de pago</small></div>
+  <button class="btn btn-outline-secondary no-imprimir" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+</div>
+<form class="row g-2 mb-3 no-imprimir" method="get">
+  <div class="col-md-4"><select name="cliente" class="form-select"><option value="">Todos los clientes</option>
+    {% for c in clientes %}<option value="{{ c.id_cliente }}" {{ 'selected' if f_cliente==c.id_cliente|string }}>{{ c.nombre_razon_social }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select name="situacion" class="form-select"><option value="">Todas las situaciones</option>
+    {% for s in ['VENCIDA','VENCE HOY','PENDIENTE'] %}<option {{ 'selected' if f_situacion==s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">Filtrar</button></div>
+  <div class="col-md-3 text-md-end align-self-center">Saldo total: <strong>{{ total|soles }}</strong></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>Vencimiento</th><th>Letra</th><th>Cliente</th><th class="num">Monto</th><th class="num">Pagado</th><th class="num">Saldo</th><th>Situación</th><th class="num">Días</th></tr></thead>
+  <tbody>{% for f in filas %}<tr>
+    <td>{{ f.fecha_vencimiento|fecha }}</td><td><a href="{{ url_for('letras.detalle', id_letra=f.id_letra) }}">{{ f.numero_letra }}</a></td><td>{{ f.cliente }}</td>
+    <td class="num">{{ f.monto_original|soles }}</td><td class="num">{{ f.total_pagado|soles }}</td><td class="num fw-bold">{{ f.saldo_pendiente|soles }}</td>
+    <td>{{ m.estado(f.situacion) }}{% if f.estado == 'protestada' %} <span class="badge text-bg-dark">protestada</span>{% endif %}</td>
+    <td class="num">{% if f.dias_hasta_vencimiento < 0 %}<span class="text-danger">{{ f.dias_hasta_vencimiento|abs }} de mora</span>{% else %}en {{ f.dias_hasta_vencimiento }}{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="8" class="text-center text-muted py-4">No hay letras pendientes.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

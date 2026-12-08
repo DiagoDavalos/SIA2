@@ -1,0 +1,16 @@
+{# Etiquetas de color para los estados #}
+{% macro estado(e) -%}
+  {%- set colores = {'vigente':'primary','cancelada':'success','renovada':'info','protestada':'danger',
+     'pendiente':'secondary','parcialmente_canjeada':'warning','canjeada':'success','confirmado':'success',
+     'confirmada':'success','anulado':'dark','anulada':'dark','VENCIDA':'danger','VENCE HOY':'warning',
+     'PENDIENTE':'secondary'} -%}
+  <span class="badge text-bg-{{ colores.get(e, 'secondary') }}">{{ e|replace('_',' ') }}</span>
+{%- endmacro %}
+
+{# Botón POST con confirmación #}
+{% macro boton_post(url, texto, mensaje, clase='btn-outline-danger btn-sm') -%}
+<form method="post" action="{{ url }}" class="d-inline" onsubmit="return confirm('{{ mensaje }}');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn {{ clase }}">{{ texto }}</button>
+</form>
+{%- endmacro %}

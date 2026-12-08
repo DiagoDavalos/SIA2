@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Clientes</h3>
+  <a class="btn btn-primary" href="{{ url_for('clientes.nuevo') }}"><i class="bi bi-plus-lg"></i> Nuevo cliente</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-5"><input name="q" value="{{ q }}" class="form-control" placeholder="Buscar por nombre o documento"></div>
+  <div class="col-md-3"><select name="estado" class="form-select">
+    {% for v, t in [('activos','Activos'),('inactivos','Inactivos'),('todos','Todos')] %}<option value="{{ v }}" {{ 'selected' if estado==v }}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>Documento</th><th>Nombre / Razón social</th><th>Teléfono</th><th class="num">Cartera en letras</th><th>Estado</th><th></th></tr></thead>
+  <tbody>{% for c in clientes %}<tr>
+    <td>{{ c.tipo_documento }} {{ c.numero_documento }}</td>
+    <td><a href="{{ url_for('clientes.detalle', id_cliente=c.id_cliente) }}">{{ c.nombre_razon_social }}</a></td>
+    <td>{{ c.telefono or '—' }}</td><td class="num">{{ c.cartera|soles }}</td>
+    <td>{% if c.estado %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('clientes.editar', id_cliente=c.id_cliente) }}">Editar</a></td>
+  </tr>{% else %}<tr><td colspan="6" class="text-center text-muted py-4">No hay clientes que mostrar.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

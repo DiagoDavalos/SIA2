@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Ingresar{% endblock %}
+{% block contenido %}
+<div class="login-caja">
+  <div class="text-center mb-4">
+    <i class="bi bi-cash-coin" style="font-size:3rem;color:var(--azul)"></i>
+    <h3 class="mt-2">Sistema de Cobranzas</h3>
+    <p class="text-muted">Letras y control de morosidad</p>
+  </div>
+  <div class="card"><div class="card-body p-4">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3"><label class="form-label">Usuario</label>
+        <input name="usuario" class="form-control" autofocus required></div>
+      <div class="mb-3"><label class="form-label">Contraseña</label>
+        <input name="clave" type="password" class="form-control" required></div>
+      <button class="btn btn-primary w-100">Ingresar</button>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

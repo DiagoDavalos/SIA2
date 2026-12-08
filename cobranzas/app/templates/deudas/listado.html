@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Deudas{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Deudas por ventas al crédito</h3>
+  <a class="btn btn-primary" href="{{ url_for('deudas.nueva') }}"><i class="bi bi-plus-lg"></i> Nueva deuda</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><select name="cliente" class="form-select"><option value="">Todos los clientes</option>
+    {% for c in clientes %}<option value="{{ c.id_cliente }}" {{ 'selected' if f_cliente==c.id_cliente|string }}>{{ c.nombre_razon_social }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select name="estado" class="form-select"><option value="">Todos los estados</option>
+    {% for e in ['pendiente','parcialmente_canjeada','canjeada','cancelada'] %}<option value="{{ e }}" {{ 'selected' if f_estado==e }}>{{ e|replace('_',' ') }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">Filtrar</button></div>
+  <div class="col-md-3 text-md-end align-self-center">Por canjear: <strong>{{ total|soles }}</strong></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>Cliente</th><th>Documento</th><th>Concepto</th><th>Emisión</th><th class="num">Monto</th><th class="num">Canjeado</th><th class="num">Por canjear</th><th>Estado</th><th></th></tr></thead>
+  <tbody>{% for d in deudas %}<tr>
+    <td>{{ d.cliente }}</td><td>{{ d.tipo_documento_origen }} {{ d.numero_documento_origen }}</td><td>{{ d.concepto }}</td><td>{{ d.fecha_emision|fecha }}</td>
+    <td class="num">{{ d.monto_original|soles }}</td><td class="num">{{ d.monto_canjeado|soles }}</td><td class="num">{{ d.saldo_por_canjear|soles }}</td><td>{{ m.estado(d.estado) }}</td>
+    <td class="text-end">{% if puede(*GESTION) and d.estado == 'pendiente' %}{{ m.boton_post(url_for('deudas.cancelar', id_deuda=d.id_deuda), 'Cancelar', '¿Cancelar esta deuda? No se podrá canjear.') }}{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="9" class="text-center text-muted py-4">No hay deudas registradas.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

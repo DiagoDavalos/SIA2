@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Cobranza del período{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Cobranza del período</h3>
+  <button class="btn btn-outline-secondary no-imprimir" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+</div>
+<form class="row g-2 mb-3 no-imprimir" method="get">
+  <div class="col-md-3"><label class="form-label">Desde</label><input type="date" name="desde" value="{{ desde }}" class="form-control"></div>
+  <div class="col-md-3"><label class="form-label">Hasta</label><input type="date" name="hasta" value="{{ hasta }}" class="form-control"></div>
+  <div class="col-md-2 align-self-end"><button class="btn btn-primary w-100">Consultar</button></div>
+</form>
+<p class="text-muted">Período: {{ desde }} al {{ hasta }}</p>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card tarjeta-kpi verde"><div class="card-body"><div class="text-muted small">Total cobrado</div><div class="valor">{{ total|soles }}</div><small>{{ filas|length }} pago(s)</small></div></div>
+    <div class="card mt-3"><div class="card-header bg-white fw-bold">Por medio de pago</div><div class="table-responsive"><table class="table table-sm mb-0">
+      <tbody>{% for m in por_medio %}<tr><td>{{ m.medio_pago }} <small class="text-muted">({{ m.pagos }})</small></td><td class="num">{{ m.total|soles }}</td></tr>
+      {% else %}<tr><td class="text-muted text-center py-3">Sin datos</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Fecha</th><th>Cliente</th><th>Medio</th><th>Operación</th><th class="num">Monto</th></tr></thead>
+    <tbody>{% for f in filas %}<tr><td><a href="{{ url_for('pagos.detalle', id_pago=f.id_pago) }}">{{ f.fecha_pago|fechahora }}</a></td><td>{{ f.cliente }}</td><td>{{ f.medio_pago }}</td><td>{{ f.numero_operacion or '—' }}</td><td class="num">{{ f.monto_total|soles }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-center text-muted py-4">No hay pagos en el período.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if cliente else 'Nuevo' }} cliente{% endblock %}
+{% block contenido %}
+<h3 class="mb-3">{{ 'Editar cliente' if cliente else 'Nuevo cliente' }}</h3>
+<div class="card" style="max-width:760px"><div class="card-body">
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label">Tipo de documento</label>
+      <select name="tipo_documento" class="form-select" {{ 'disabled' if cliente }}>
+        {% for t in ['DNI','RUC','CE'] %}<option {{ 'selected' if datos.get('tipo_documento')==t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="col-md-8"><label class="form-label">Número de documento</label>
+      <input name="numero_documento" class="form-control" value="{{ datos.get('numero_documento','') }}" {{ 'readonly' if cliente else 'required' }}>
+      <div class="form-text">DNI: 8 dígitos · RUC: 11 dígitos · CE: 9 a 12 dígitos</div></div>
+    <div class="col-12"><label class="form-label">Nombre o razón social</label>
+      <input name="nombre_razon_social" class="form-control" value="{{ datos.get('nombre_razon_social','') }}" required></div>
+    <div class="col-12"><label class="form-label">Dirección</label>
+      <input name="direccion" class="form-control" value="{{ datos.get('direccion') or '' }}"></div>
+    <div class="col-md-6"><label class="form-label">Teléfono</label>
+      <input name="telefono" class="form-control" value="{{ datos.get('telefono') or '' }}"></div>
+    <div class="col-md-6"><label class="form-label">Correo</label>
+      <input name="correo" type="email" class="form-control" value="{{ datos.get('correo') or '' }}"></div>
+  </div>
+  <div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Guardar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('clientes.detalle', id_cliente=cliente.id_cliente) if cliente else url_for('clientes.listado') }}">Cancelar</a></div>
+</form></div></div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Ranking de morosidad{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h3 class="mb-0">Ranking de morosidad</h3><small class="text-muted">Al {{ hoy|fecha }} · mayor saldo vencido primero</small></div>
+  <button class="btn btn-outline-secondary no-imprimir" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+</div>
+<div class="card"><div class="table-responsive"><table class="table mb-0 align-middle">
+  <thead><tr><th>Puesto</th><th>Cliente</th><th class="num">Total moroso</th><th style="width:35%">Participación</th></tr></thead>
+  <tbody>{% for f in filas %}{% set pct = (f.total_moroso / total * 100) if total else 0 %}<tr>
+    <td><span class="badge text-bg-{{ 'danger' if f.posicion == 1 else 'secondary' }}">{{ f.posicion }}</span></td>
+    <td><a href="{{ url_for('clientes.detalle', id_cliente=f.id_cliente) }}">{{ f.cliente }}</a></td>
+    <td class="num fw-bold">{{ f.total_moroso|soles }}</td>
+    <td><div class="progress" style="height:18px"><div class="progress-bar bg-danger" style="width:{{ (f.total_moroso / maximo * 100)|round(0) if maximo else 0 }}%">{{ pct|round(1) }}%</div></div></td>
+  </tr>{% else %}<tr><td colspan="4" class="text-center text-muted py-4">No hay clientes morosos. 🎉</td></tr>{% endfor %}</tbody>
+  {% if filas %}<tfoot><tr class="table-light"><th colspan="2" class="text-end">Total cartera morosa</th><th class="num">{{ total|soles }}</th><th></th></tr></tfoot>{% endif %}
+</table></div></div>
+{% endblock %}

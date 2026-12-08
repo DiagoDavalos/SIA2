@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar pago{% endblock %}
+{% block contenido %}
+<h3 class="mb-3">Registrar pago</h3>
+<div class="card mb-3"><div class="card-body">
+  <form method="get"><label class="form-label fw-bold">Paso 1 · Cliente que paga</label>
+    <select name="cliente" class="form-select" onchange="this.form.submit()" style="max-width:520px">
+      <option value="">Selecciona un cliente con letras pendientes…</option>
+      {% for c in clientes %}<option value="{{ c.id_cliente }}" {{ 'selected' if id_cliente==c.id_cliente|string }}>{{ c.nombre_razon_social }}</option>{% endfor %}</select>
+    <noscript><button class="btn btn-primary mt-2">Continuar</button></noscript></form>
+</div></div>
+
+{% if id_cliente and letras %}
+<form method="post" id="form-pago">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="id_cliente" value="{{ id_cliente }}">
+  <div class="card mb-3"><div class="card-header bg-white fw-bold">Paso 2 · Indica cuánto se aplica a cada letra</div>
+    <div class="table-responsive"><table class="table mb-0 align-middle">
+      <thead><tr><th>Letra</th><th>Vencimiento</th><th class="num">Mora</th><th class="num">Saldo</th><th style="width:200px">Monto a aplicar</th><th></th></tr></thead>
+      <tbody>{% for l in letras %}<tr>
+        <td>{{ l.numero_letra }} {% if l.estado == 'protestada' %}<span class="badge text-bg-danger">protestada</span>{% endif %}</td>
+        <td>{{ l.fecha_vencimiento|fecha }}</td>
+        <td class="num">{% if l.dias_mora > 0 %}<span class="text-danger">{{ l.dias_mora }} d</span>{% else %}—{% endif %}</td>
+        <td class="num">{{ l.saldo_pendiente|soles }}</td>
+        <td><input type="number" step="0.01" min="0.01" max="{{ l.saldo_pendiente }}" name="monto_{{ l.id_letra }}" id="monto_{{ l.id_letra }}"
+             class="form-control form-control-sm num monto-pago" placeholder="0.00" value="{{ l.saldo_pendiente if id_letra == l.id_letra|string else '' }}"></td>
+        <td><button type="button" class="btn btn-sm btn-outline-secondary btn-saldo" data-target="monto_{{ l.id_letra }}" data-saldo="{{ l.saldo_pendiente }}">Pagar todo</button></td>
+      </tr>{% endfor %}</tbody></table></div>
+    <div class="card-footer bg-white text-end">Total del pago: <strong id="total-pago">S/ 0.00</strong></div></div>
+
+  <div class="card mb-3"><div class="card-header bg-white fw-bold">Paso 3 · Datos del pago</div><div class="card-body"><div class="row g-3">
+    <div class="col-md-3"><label class="form-label">Fecha del pago</label>
+      <input type="date" name="fecha_pago" class="form-control" value="{{ hoy.isoformat() }}" max="{{ hoy.isoformat() }}" required></div>
+    <div class="col-md-3"><label class="form-label">Medio de pago</label>
+      <select name="id_medio_pago" id="medio" class="form-select" required>
+        {% for mp in medios %}<option value="{{ mp.id_medio_pago }}" data-requiere="{{ 1 if mp.requiere_numero_operacion else 0 }}">{{ mp.nombre }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">N° de operación <span id="req-op" class="text-danger"></span></label>
+      <input name="numero_operacion" id="num-op" class="form-control" maxlength="50"></div>
+    <div class="col-md-3"><label class="form-label">Observación</label><input name="observacion" class="form-control" maxlength="200"></div>
+  </div></div></div>
+  <button class="btn btn-success btn-lg">Confirmar pago</button>
+  <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('pagos.listado') }}">Cancelar</a>
+</form>
+{% elif id_cliente %}<div class="alert alert-warning">Este cliente no tiene letras pendientes de pago.</div>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/pago.js') }}"></script>{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Canje CJ-{{ '%05d'|format(c.id_canje) }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+  <div><h3 class="mb-0">Canje CJ-{{ '%05d'|format(c.id_canje) }} {{ m.estado(c.estado) }}</h3>
+    <span class="text-muted">{{ c.cliente }} · {{ c.fecha_canje|fechahora }} · registrado por {{ c.usuario }}</span></div>
+  <div class="d-flex gap-2 no-imprimir">
+    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    {% if c.estado == 'confirmado' %}{{ m.boton_post(url_for('canjes.anular', id_canje=c.id_canje), 'Anular canje', '¿Anular este canje? Sus letras quedarán canceladas.') }}{% endif %}
+  </div>
+</div>
+{% if c.observacion %}<p><strong>Observación:</strong> {{ c.observacion }}</p>{% endif %}
+
+<div class="card mb-3"><div class="card-header bg-white fw-bold">Deudas canjeadas</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Documento</th><th>Concepto</th><th class="num">Monto aplicado</th></tr></thead>
+  <tbody>{% for d in deudas %}<tr><td>{{ d.tipo_documento_origen }} {{ d.numero_documento_origen }}</td><td>{{ d.concepto }}</td><td class="num">{{ d.monto_aplicado|soles }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th colspan="2" class="text-end">Total</th><th class="num">{{ c.monto_total|soles }}</th></tr></tfoot></table></div></div>
+
+<div class="card"><div class="card-header bg-white fw-bold">Cronograma de vencimientos</div><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>N°</th><th>Letra</th><th>Emisión</th><th>Vencimiento</th><th class="num">Monto</th><th>Estado</th></tr></thead>
+  <tbody>{% for l in cronograma %}<tr><td>{{ l.nro_letra }}</td>
+    <td><a href="{{ url_for('letras.detalle', id_letra=l.id_letra) }}">{{ l.numero_letra }}</a></td>
+    <td>{{ l.fecha_emision|fecha }}</td><td>{{ l.fecha_vencimiento|fecha }}</td><td class="num">{{ l.monto|soles }}</td><td>{{ m.estado(l.estado) }}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-center text-muted py-3">Este canje no tiene cronograma activo.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

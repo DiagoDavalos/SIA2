@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h3 class="mb-0">Hola, {{ nombre_actual }}</h3>
+    <small class="text-muted">Fecha del sistema: {{ d.hoy|fecha }} · <span class="text-success"><i class="bi bi-database-check"></i> conectado a PostgreSQL</span></small></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2"><div class="card tarjeta-kpi"><div class="card-body"><div class="text-muted small">Clientes activos</div><div class="valor">{{ d.clientes or 0 }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card tarjeta-kpi"><div class="card-body"><div class="text-muted small">Deudas por canjear</div><div class="valor">{{ d.por_canjear|soles }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card tarjeta-kpi naranja"><div class="card-body"><div class="text-muted small">Cartera en letras</div><div class="valor">{{ d.cartera|soles }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card tarjeta-kpi rojo"><div class="card-body"><div class="text-muted small">Cartera vencida</div><div class="valor">{{ d.mora|soles }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card tarjeta-kpi verde"><div class="card-body"><div class="text-muted small">Cobrado este mes</div><div class="valor">{{ d.cobrado_mes|soles }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card tarjeta-kpi rojo"><div class="card-body"><div class="text-muted small">Letras protestadas</div><div class="valor">{{ d.protestadas or 0 }}</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header bg-white fw-bold">Top 5 clientes morosos</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th>#</th><th>Cliente</th><th class="num">Total moroso</th></tr></thead>
+      <tbody>{% for f in d.top_morosos or [] %}<tr><td>{{ f.posicion }}</td><td>{{ f.cliente }}</td><td class="num">{{ f.total_moroso|soles }}</td></tr>
+      {% else %}<tr><td colspan="3" class="text-center text-muted py-3">Sin morosidad registrada 🎉</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header bg-white fw-bold">Letras que vencen en los próximos 15 días</div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th>Letra</th><th>Cliente</th><th>Vence</th><th class="num">Saldo</th></tr></thead>
+      <tbody>{% for f in d.proximas or [] %}<tr>
+        <td><a href="{{ url_for('letras.detalle', id_letra=f.id_letra) }}">{{ f.numero_letra }}</a></td>
+        <td>{{ f.cliente }}</td><td>{{ f.fecha_vencimiento|fecha }} {% if f.dias_hasta_vencimiento == 0 %}{{ m.estado('VENCE HOY') }}{% endif %}</td>
+        <td class="num">{{ f.saldo_pendiente|soles }}</td></tr>
+      {% else %}<tr><td colspan="4" class="text-center text-muted py-3">No hay vencimientos próximos</td></tr>{% endfor %}</tbody>
+    </table></div></div></div>
+</div>
+{% endblock %}

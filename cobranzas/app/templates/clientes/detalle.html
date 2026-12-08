@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}{{ c.nombre_razon_social }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+  <div><h3 class="mb-0">{{ c.nombre_razon_social }}</h3>
+    <span class="text-muted">{{ c.tipo_documento }} {{ c.numero_documento }} · {{ c.telefono or 'sin teléfono' }} · {{ c.correo or 'sin correo' }}</span>
+    {% if not c.estado %}<span class="badge text-bg-secondary ms-2">Inactivo</span>{% endif %}</div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('clientes.editar', id_cliente=c.id_cliente) }}">Editar</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('deudas.nueva', cliente=c.id_cliente) }}">Registrar deuda</a>
+    <a class="btn btn-success" href="{{ url_for('pagos.nuevo', cliente=c.id_cliente) }}">Registrar pago</a>
+    {% if puede(*GESTION) %}{{ m.boton_post(url_for('clientes.cambiar_estado', id_cliente=c.id_cliente),
+        'Desactivar' if c.estado else 'Activar', '¿Cambiar el estado de este cliente?', 'btn-outline-dark') }}{% endif %}
+  </div>
+</div>
+<div class="alert alert-light border">Cartera pendiente en letras: <strong>{{ cartera|soles }}</strong></div>
+
+<div class="card mb-3"><div class="card-header bg-white fw-bold">Deudas</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Documento</th><th>Concepto</th><th>Emisión</th><th class="num">Original</th><th class="num">Por canjear</th><th>Estado</th></tr></thead>
+  <tbody>{% for d in deudas %}<tr><td>{{ d.tipo_documento_origen }} {{ d.numero_documento_origen }}</td><td>{{ d.concepto }}</td><td>{{ d.fecha_emision|fecha }}</td>
+    <td class="num">{{ d.monto_original|soles }}</td><td class="num">{{ d.saldo_por_canjear|soles }}</td><td>{{ m.estado(d.estado) }}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-center text-muted py-3">Sin deudas.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<div class="card mb-3"><div class="card-header bg-white fw-bold">Letras</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Letra</th><th>Vence</th><th class="num">Monto</th><th class="num">Pagado</th><th class="num">Saldo</th><th>Estado</th></tr></thead>
+  <tbody>{% for l in letras %}<tr><td><a href="{{ url_for('letras.detalle', id_letra=l.id_letra) }}">{{ l.numero_letra }}</a></td><td>{{ l.fecha_vencimiento|fecha }}</td>
+    <td class="num">{{ l.monto_original|soles }}</td><td class="num">{{ l.total_pagado|soles }}</td><td class="num">{{ l.saldo_pendiente|soles }}</td><td>{{ m.estado(l.estado) }}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-center text-muted py-3">Sin letras.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<div class="card"><div class="card-header bg-white fw-bold">Últimos pagos</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Fecha</th><th>Medio</th><th>Operación</th><th class="num">Monto</th></tr></thead>
+  <tbody>{% for p in pagos %}<tr><td><a href="{{ url_for('pagos.detalle', id_pago=p.id_pago) }}">{{ p.fecha_pago|fechahora }}</a></td><td>{{ p.medio_pago }}</td><td>{{ p.numero_operacion or '—' }}</td><td class="num">{{ p.monto_total|soles }}</td></tr>
+  {% else %}<tr><td colspan="4" class="text-center text-muted py-3">Sin pagos.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

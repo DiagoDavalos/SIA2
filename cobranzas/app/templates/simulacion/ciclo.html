@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Simulación del ciclo{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div><h3 class="mb-0"><i class="bi bi-play-circle"></i> Simulación del ciclo de una letra renovada</h3>
+    <small class="text-muted">Venta → canje → vencimiento → mora → abono → renovación → protesto → pago final</small></div>
+  {% if r %}<button class="btn btn-outline-secondary no-imprimir" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir / guardar PDF para el informe</button>{% endif %}
+</div>
+
+<div class="alert alert-info no-imprimir">
+  <i class="bi bi-shield-check"></i> La simulación corre dentro de una transacción que termina en <strong>ROLLBACK</strong>:
+  usa las mismas reglas, vistas y triggers del sistema real, pero <strong>no deja ningún dato guardado</strong>.
+  El paso del tiempo se simula cambiando la fecha del sistema, por eso el aging se mueve «en vivo».
+</div>
+
+<div class="card mb-4 no-imprimir"><div class="card-body">
+  <form method="post" class="row g-3 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><label class="form-label">Monto de la venta (S/)</label>
+      <input name="monto" type="number" step="0.01" min="100" value="{{ datos.monto }}" class="form-control" required></div>
+    <div class="col-md-3"><label class="form-label">Abono parcial a la letra 1 (S/)</label>
+      <input name="abono" type="number" step="0.01" min="0.01" value="{{ datos.abono }}" class="form-control" required></div>
+    <div class="col-md-3"><label class="form-label">Plazo de la renovación (días)</label>
+      <input name="plazo" type="number" min="5" max="180" value="{{ datos.plazo }}" class="form-control" required></div>
+    <div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-play-fill"></i> Ejecutar simulación</button></div>
+  </form>
+</div></div>
+
+{% if r %}
+<div class="d-flex align-items-center gap-2 mb-3 no-imprimir" id="controles">
+  <button class="btn btn-outline-primary" id="btn-anterior"><i class="bi bi-chevron-left"></i> Anterior</button>
+  <button class="btn btn-primary" id="btn-siguiente">Siguiente paso <i class="bi bi-chevron-right"></i></button>
+  <button class="btn btn-outline-secondary" id="btn-todo">Mostrar todo</button>
+  <div class="progress flex-grow-1" style="height:12px"><div class="progress-bar" id="barra" style="width:0%"></div></div>
+  <span id="contador" class="text-muted small"></span>
+</div>
+
+{% for p in r.pasos %}
+<div class="card paso-simulacion mb-3 paso-sim" data-paso="{{ p.n }}">
+  <div class="card-body">
+    <div class="d-flex align-items-center gap-3 mb-2">
+      <span class="numero">{{ p.n }}</span>
+      <div><h5 class="mb-0">{{ p.titulo }}</h5>
+        <small class="text-muted">Fecha simulada: <strong>{{ p.fecha|fecha }}</strong> (día {{ (p.fecha - r.inicio).days }})</small></div>
+    </div>
+    <p>{{ p.texto }}</p>
+    <div class="regla mb-3"><i class="bi bi-shield-lock"></i> <strong>Regla que valida la base de datos:</strong> {{ p.regla }}</div>
+
+    <div class="table-responsive"><table class="table table-sm mb-2">
+      <thead><tr><th>Letra</th><th>Origen</th><th>Vence</th><th class="num">Monto</th><th class="num">Pagado</th><th class="num">Saldo</th><th class="num">Mora</th><th>Estado</th></tr></thead>
+      <tbody>{% for l in p.letras %}<tr {% if l.estado == 'renovada' %}class="text-muted"{% endif %}>
+        <td>{{ l.numero_letra }}</td><td>{{ l.origen }}</td><td>{{ l.fecha_vencimiento|fecha }}</td>
+        <td class="num">{{ l.monto_original|soles }}</td><td class="num">{{ l.total_pagado|soles }}</td><td class="num">{{ l.saldo_pendiente|soles }}</td>
+        <td class="num">{% if l.estado in ('vigente','protestada') and l.dias_mora > 0 %}<span class="text-danger fw-bold">{{ l.dias_mora }} d</span>{% else %}—{% endif %}</td>
+        <td>{{ m.estado(l.estado) }}</td></tr>
+      {% else %}<tr><td colspan="8" class="text-muted text-center">Todavía no hay letras (solo existe la deuda).</td></tr>{% endfor %}</tbody></table></div>
+
+    <div class="row g-2">
+      <div class="col-lg-7"><div class="border rounded p-2 h-100"><div class="small fw-bold mb-1">Aging del cliente en este instante</div>
+        {% if p.aging %}<div class="d-flex flex-wrap gap-3 small">
+          <span>1-30: <strong>{{ p.aging.dias_1_30|soles }}</strong></span><span>31-60: <strong>{{ p.aging.dias_31_60|soles }}</strong></span>
+          <span>61-90: <strong>{{ p.aging.dias_61_90|soles }}</strong></span><span>+90: <strong>{{ p.aging.mas_90_dias|soles }}</strong></span>
+          <span class="text-danger">Total moroso: <strong>{{ p.aging.total_moroso|soles }}</strong></span></div>
+        {% else %}<span class="small text-success">Sin saldos vencidos.</span>{% endif %}</div></div>
+      <div class="col-lg-5"><div class="border rounded p-2 h-100"><div class="small fw-bold mb-1">Cambios de estado registrados</div>
+        {% for c in p.cambios %}<div class="small">{{ c.numero_letra }}: {{ c.estado_anterior or '(nueva)' }} → <strong>{{ c.estado_nuevo }}</strong></div>
+        {% else %}<span class="small text-muted">Ninguno en este paso.</span>{% endfor %}</div></div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<div class="paso-sim" data-paso="{{ r.pasos|length + 1 }}" id="resumen-final">
+  <div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-bold"><i class="bi bi-clock-history"></i> Línea de tiempo del ciclo</div><div class="card-body">
+      <ul class="linea-tiempo mb-0">{% for e in r.linea %}<li><strong>{{ e.fecha|fecha }}</strong> · paso {{ e.paso }} — {{ e.numero_letra }}:
+        {{ e.estado_anterior or '(nueva)' }} → <strong>{{ e.estado_nuevo }}</strong><br><small class="text-muted">{{ e.motivo }}</small></li>{% endfor %}</ul></div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-bold"><i class="bi bi-diagram-3"></i> Genealogía de la renovación</div><div class="card-body">
+      {% for g in r.genealogia %}<p class="mb-1"><strong>{{ g.letra_anterior }}</strong> (vencía {{ g.vencimiento_anterior|fecha }})
+        <i class="bi bi-arrow-right"></i> <strong>{{ g.letra_nueva }}</strong> (vence {{ g.vencimiento_nuevo|fecha }})</p>
+        <p class="text-muted">Monto transferido: {{ g.monto_transferido|soles }} · Motivo: {{ g.motivo }}</p>{% endfor %}
+      <div class="alert alert-success mb-0 mt-3"><i class="bi bi-check-circle"></i> Ciclo completo validado por la base de datos. Todos los datos de la simulación se descartaron (ROLLBACK).</div></div></div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if r %}
+<script>
+(function () {
+  const pasos = Array.from(document.querySelectorAll('.paso-sim'));
+  const total = pasos.length;
+  let actual = 1;
+  const barra = document.getElementById('barra'), contador = document.getElementById('contador');
+  function mostrar(n) {
+    actual = Math.max(1, Math.min(total, n));
+    pasos.forEach((p) => p.classList.toggle('d-none', Number(p.dataset.paso) > actual));
+    barra.style.width = (actual / total * 100) + '%';
+    contador.textContent = (actual === total ? 'Resumen final' : 'Paso ' + actual + ' de ' + (total - 1));
+    document.getElementById('btn-anterior').disabled = actual === 1;
+    document.getElementById('btn-siguiente').disabled = actual === total;
+    const ultimo = pasos[actual - 1];
+    if (ultimo) ultimo.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  document.getElementById('btn-siguiente').onclick = () => mostrar(actual + 1);
+  document.getElementById('btn-anterior').onclick = () => mostrar(actual - 1);
+  document.getElementById('btn-todo').onclick = () => mostrar(total);
+  window.addEventListener('beforeprint', () => pasos.forEach((p) => p.classList.remove('d-none')));
+  mostrar(1);
+})();
+</script>{% endif %}{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Letras{% endblock %}
+{% block contenido %}
+<h3 class="mb-3">Letras</h3>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-3"><input name="q" value="{{ q }}" class="form-control" placeholder="N° de letra o cliente"></div>
+  <div class="col-md-3"><select name="cliente" class="form-select"><option value="">Todos los clientes</option>
+    {% for c in clientes %}<option value="{{ c.id_cliente }}" {{ 'selected' if f_cliente==c.id_cliente|string }}>{{ c.nombre_razon_social }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select name="estado" class="form-select"><option value="">Todos los estados</option>
+    {% for e in ['vigente','cancelada','renovada','protestada'] %}<option value="{{ e }}" {{ 'selected' if f_estado==e }}>{{ e }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-outline-primary w-100">Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>Letra</th><th>Cliente</th><th>Origen</th><th>Vencimiento</th><th class="num">Monto</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead>
+  <tbody>{% for l in letras %}<tr>
+    <td><a href="{{ url_for('letras.detalle', id_letra=l.id_letra) }}">{{ l.numero_letra }}</a></td><td>{{ l.cliente }}</td><td>{{ l.origen }}</td>
+    <td>{{ l.fecha_vencimiento|fecha }}</td><td class="num">{{ l.monto_original|soles }}</td><td class="num">{{ l.saldo_pendiente|soles }}</td>
+    <td class="num">{% if l.estado in ('vigente','protestada') and l.saldo_pendiente > 0 and l.dias_mora > 0 %}<span class="text-danger fw-bold">{{ l.dias_mora }}</span>{% else %}—{% endif %}</td>
+    <td>{{ m.estado(l.estado) }}</td></tr>
+  {% else %}<tr><td colspan="8" class="text-center text-muted py-4">No hay letras que mostrar.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Letra {{ l.numero_letra }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+  <div><h3 class="mb-0">Letra {{ l.numero_letra }} {{ m.estado(l.estado) }}</h3>
+    <a href="{{ url_for('clientes.detalle', id_cliente=l.id_cliente) }}">{{ l.cliente }}</a>
+    · origen: {{ l.origen }}{% if canje %} · <a href="{{ url_for('canjes.detalle', id_canje=canje.id_canje) }}">canje CJ-{{ '%05d'|format(canje.id_canje) }}</a>{% endif %}</div>
+  <div class="d-flex gap-2">
+    {% if abierta %}<a class="btn btn-success" href="{{ url_for('pagos.nuevo', letra=l.id_letra) }}"><i class="bi bi-cash"></i> Registrar pago</a>{% endif %}
+    {% if abierta and puede(*GESTION) %}<a class="btn btn-warning" href="{{ url_for('renovaciones.nueva', letra=l.id_letra) }}"><i class="bi bi-arrow-repeat"></i> Renovar</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card tarjeta-kpi"><div class="card-body"><div class="text-muted small">Monto original</div><div class="valor">{{ l.monto_original|soles }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card tarjeta-kpi verde"><div class="card-body"><div class="text-muted small">Total pagado</div><div class="valor">{{ l.total_pagado|soles }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card tarjeta-kpi rojo"><div class="card-body"><div class="text-muted small">Saldo pendiente</div><div class="valor">{{ l.saldo_pendiente|soles }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card tarjeta-kpi naranja"><div class="card-body"><div class="text-muted small">Vence el {{ l.fecha_vencimiento|fecha }}</div>
+    <div class="valor">{% if abierta and l.dias_mora > 0 %}{{ l.dias_mora }} días de mora{% elif abierta %}Al día{% else %}—{% endif %}</div></div></div></div>
+</div>
+
+{% if protesto %}<div class="alert alert-danger"><strong>Protestada el {{ protesto.fecha_protesto|fecha }}</strong> por {{ protesto.nombre_usuario }}: {{ protesto.motivo }}{% if protesto.observacion %} — {{ protesto.observacion }}{% endif %}</div>{% endif %}
+
+{% if puede_protestar and puede(*GESTION) %}
+<div class="card mb-3 border-danger"><div class="card-header bg-white fw-bold text-danger">Registrar protesto</div><div class="card-body">
+  <form method="post" action="{{ url_for('letras.protestar', id_letra=l.id_letra) }}" class="row g-2" onsubmit="return confirm('¿Registrar el protesto de esta letra?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><label class="form-label">Fecha de protesto</label><input type="date" name="fecha_protesto" class="form-control" value="{{ hoy.isoformat() }}" max="{{ hoy.isoformat() }}" min="{{ (l.fecha_vencimiento).isoformat() }}" required></div>
+    <div class="col-md-4"><label class="form-label">Motivo</label><input name="motivo" class="form-control" value="Falta de pago" required></div>
+    <div class="col-md-3"><label class="form-label">Observación</label><input name="observacion" class="form-control"></div>
+    <div class="col-md-2 align-self-end"><button class="btn btn-danger w-100">Protestar</button></div>
+  </form></div></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-bold">Pagos aplicados</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Fecha</th><th>Medio</th><th class="num">Monto</th><th>Estado</th></tr></thead>
+    <tbody>{% for p in pagos %}<tr><td><a href="{{ url_for('pagos.detalle', id_pago=p.id_pago) }}">{{ p.fecha_pago|fechahora }}</a></td><td>{{ p.medio }}</td><td class="num">{{ p.monto_aplicado|soles }}</td><td>{{ m.estado(p.estado) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-center text-muted py-3">Sin pagos.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-bold">Historial de estados</div><div class="card-body">
+    <ul class="linea-tiempo mb-0">{% for h in historial %}<li><strong>{{ h.fecha_cambio|fechahora }}</strong> —
+      {% if h.estado_anterior %}{{ h.estado_anterior }} → {% endif %}<strong>{{ h.estado_nuevo }}</strong><br>
+      <small class="text-muted">{{ h.motivo }} · {{ h.usuario }}</small></li>{% endfor %}</ul></div></div></div>
+</div>
+
+{% if genealogia %}
+<div class="card mt-3"><div class="card-header bg-white fw-bold">Genealogía de renovaciones</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Fecha</th><th>Letra anterior</th><th>Vencía</th><th>Letra nueva</th><th>Vence</th><th class="num">Transferido</th><th>Motivo</th></tr></thead>
+  <tbody>{% for g in genealogia %}<tr><td>{{ g.fecha_renovacion|fecha }}</td>
+    <td><a href="{{ url_for('letras.detalle', id_letra=g.id_letra_anterior) }}">{{ g.letra_anterior }}</a></td><td>{{ g.vencimiento_anterior|fecha }}</td>
+    <td><a href="{{ url_for('letras.detalle', id_letra=g.id_letra_nueva) }}">{{ g.letra_nueva }}</a></td><td>{{ g.vencimiento_nuevo|fecha }}</td>
+    <td class="num">{{ g.monto_transferido|soles }}</td><td>{{ g.motivo }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

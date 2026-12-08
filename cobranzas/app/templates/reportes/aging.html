@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Aging{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h3 class="mb-0">Antigüedad de saldos (aging 30/60/90)</h3><small class="text-muted">Al {{ hoy|fecha }} · solo letras vencidas con saldo (vigentes y protestadas)</small></div>
+  <button class="btn btn-outline-secondary no-imprimir" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+    <canvas id="grafico" height="220"></canvas>
+  </div></div></div>
+  <div class="col-lg-7"><div class="row g-3">
+    <div class="col-6"><div class="card tarjeta-kpi"><div class="card-body"><div class="text-muted small">1 – 30 días</div><div class="valor">{{ totales.dias_1_30|soles }}</div></div></div></div>
+    <div class="col-6"><div class="card tarjeta-kpi naranja"><div class="card-body"><div class="text-muted small">31 – 60 días</div><div class="valor">{{ totales.dias_31_60|soles }}</div></div></div></div>
+    <div class="col-6"><div class="card tarjeta-kpi rojo"><div class="card-body"><div class="text-muted small">61 – 90 días</div><div class="valor">{{ totales.dias_61_90|soles }}</div></div></div></div>
+    <div class="col-6"><div class="card tarjeta-kpi rojo"><div class="card-body"><div class="text-muted small">Más de 90 días</div><div class="valor">{{ totales.mas_90_dias|soles }}</div></div></div></div>
+  </div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Cliente</th><th class="num">1-30</th><th class="num">31-60</th><th class="num">61-90</th><th class="num">+90</th><th class="num">Total moroso</th></tr></thead>
+  <tbody>{% for f in filas %}<tr><td><a href="{{ url_for('clientes.detalle', id_cliente=f.id_cliente) }}">{{ f.cliente }}</a></td>
+    <td class="num">{{ f.dias_1_30|soles }}</td><td class="num">{{ f.dias_31_60|soles }}</td><td class="num">{{ f.dias_61_90|soles }}</td><td class="num">{{ f.mas_90_dias|soles }}</td>
+    <td class="num fw-bold">{{ f.total_moroso|soles }}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-center text-muted py-4">No hay saldos vencidos. 🎉</td></tr>{% endfor %}</tbody>
+  {% if filas %}<tfoot><tr class="table-light"><th>TOTAL</th><th class="num">{{ totales.dias_1_30|soles }}</th><th class="num">{{ totales.dias_31_60|soles }}</th><th class="num">{{ totales.dias_61_90|soles }}</th><th class="num">{{ totales.mas_90_dias|soles }}</th><th class="num">{{ totales.total|soles }}</th></tr></tfoot>{% endif %}
+</table></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('grafico'), {
+  type: 'bar',
+  data: { labels: ['1-30 días','31-60 días','61-90 días','+90 días'],
+    datasets: [{ label: 'Saldo vencido (S/)',
+      data: [{{ totales.dias_1_30 }}, {{ totales.dias_31_60 }}, {{ totales.dias_61_90 }}, {{ totales.mas_90_dias }}],
+      backgroundColor: ['#f5b041','#eb984e','#e74c3c','#922b21'] }] },
+  options: { plugins: { legend: { display: false }, title: { display: true, text: 'Cartera vencida por antigüedad' } },
+             scales: { y: { beginAtZero: true } } }
+});
+</script>
+{% endblock %}

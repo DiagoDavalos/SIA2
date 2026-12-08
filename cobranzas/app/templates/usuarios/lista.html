@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<h3 class="mb-3">Usuarios del sistema</h3>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+    <tbody>{% for u in usuarios %}<tr>
+      <td>{{ u.nombre_usuario }}</td><td>{{ u.nombre_completo }}<br><small class="text-muted">{{ u.correo or '' }}</small></td>
+      <td>{{ u.rol }}</td><td>{% if u.estado %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+      <td class="text-end"><form method="post" action="{{ url_for('usuarios.cambiar_estado', id_usuario=u.id_usuario) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-secondary">{{ 'Desactivar' if u.estado else 'Activar' }}</button></form></td>
+    </tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-header bg-white fw-bold">Nuevo usuario</div><div class="card-body">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-2"><label class="form-label">Usuario (4-40 caracteres)</label><input name="nombre_usuario" class="form-control" value="{{ datos.get('nombre_usuario','') }}" required></div>
+      <div class="mb-2"><label class="form-label">Nombre completo</label><input name="nombre_completo" class="form-control" value="{{ datos.get('nombre_completo','') }}" required></div>
+      <div class="mb-2"><label class="form-label">Correo (opcional)</label><input name="correo" type="email" class="form-control" value="{{ datos.get('correo','') }}"></div>
+      <div class="mb-2"><label class="form-label">Rol</label><select name="id_rol" class="form-select" required>
+        {% for r in roles %}<option value="{{ r.id_rol }}" {{ 'selected' if datos.get('id_rol')|string == r.id_rol|string }}>{{ r.nombre }}</option>{% endfor %}</select></div>
+      <div class="mb-2"><label class="form-label">Contraseña (mín. 8)</label><input name="clave" type="password" class="form-control" required></div>
+      <div class="mb-3"><label class="form-label">Repetir contraseña</label><input name="clave2" type="password" class="form-control" required></div>
+      <button class="btn btn-primary">Crear usuario</button>
+    </form></div></div></div>
+</div>
+{% endblock %}

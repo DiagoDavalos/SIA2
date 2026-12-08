@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Canjes{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Canjes de deuda por letras</h3>
+  <a class="btn btn-primary" href="{{ url_for('canjes.nuevo') }}"><i class="bi bi-plus-lg"></i> Nuevo canje</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th class="num">Monto</th><th class="num">Letras</th><th>Estado</th></tr></thead>
+  <tbody>{% for c in canjes %}<tr>
+    <td><a href="{{ url_for('canjes.detalle', id_canje=c.id_canje) }}">CJ-{{ '%05d'|format(c.id_canje) }}</a></td>
+    <td>{{ c.fecha_canje|fechahora }}</td><td>{{ c.cliente }}</td><td class="num">{{ c.monto_total|soles }}</td><td class="num">{{ c.letras }}</td><td>{{ m.estado(c.estado) }}</td>
+  </tr>{% else %}<tr><td colspan="6" class="text-center text-muted py-4">Aún no hay canjes registrados.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

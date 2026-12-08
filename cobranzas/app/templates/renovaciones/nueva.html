@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block titulo %}Renovar letra{% endblock %}
+{% block contenido %}
+<h3 class="mb-3">Renovar una letra</h3>
+<div class="card mb-3"><div class="card-body">
+  <form method="get"><label class="form-label fw-bold">Paso 1 · Elige la letra a renovar</label>
+    <select name="letra" class="form-select" onchange="this.form.submit()" style="max-width:720px">
+      <option value="">Selecciona una letra vigente o protestada…</option>
+      {% for r in renovables %}<option value="{{ r.id_letra }}" {{ 'selected' if letra and letra.id_letra==r.id_letra }}>
+        {{ r.numero_letra }} · {{ r.cliente }} · saldo {{ r.saldo_pendiente|soles }} · vence {{ r.fecha_vencimiento|fecha }} ({{ r.estado }})</option>{% endfor %}</select>
+    <noscript><button class="btn btn-primary mt-2">Continuar</button></noscript></form>
+</div></div>
+
+{% if letra %}
+<div class="card" style="max-width:820px"><div class="card-header bg-white fw-bold">Paso 2 · Datos de la renovación</div><div class="card-body">
+  <div class="alert alert-info">
+    La letra <strong>{{ letra.numero_letra }}</strong> ({{ letra.cliente }}) vence el {{ letra.fecha_vencimiento|fecha }}
+    {% if letra.dias_mora > 0 %}y tiene <strong>{{ letra.dias_mora }} días de mora</strong>{% endif %}.
+    Su saldo pendiente de <strong>{{ letra.saldo_pendiente|soles }}</strong> pasará íntegro a una letra nueva.
+    La letra actual quedará <strong>renovada</strong> (estado final). No se crea deuda nueva.
+  </div>
+  <form method="post" onsubmit="return confirm('¿Confirmar la renovación? Esta operación no se puede deshacer.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="id_letra" value="{{ letra.id_letra }}">
+    <div class="row g-3">
+      <div class="col-md-5"><label class="form-label">Nuevo vencimiento</label>
+        <input type="date" name="nuevo_vencimiento" class="form-control" value="{{ sugerido }}" min="{{ letra.fecha_vencimiento.isoformat() }}" required>
+        <div class="form-text">Debe ser posterior al vencimiento actual y a hoy.</div></div>
+      <div class="col-md-7"><label class="form-label">Motivo</label>
+        <input name="motivo" class="form-control" maxlength="200" value="Cliente solicita prórroga" required></div>
+      <div class="col-12"><label class="form-label">Observación (opcional)</label><textarea name="observacion" rows="2" class="form-control"></textarea></div>
+    </div>
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-warning">Confirmar renovación</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('renovaciones.listado') }}">Cancelar</a></div>
+  </form></div></div>
+{% endif %}
+{% endblock %}

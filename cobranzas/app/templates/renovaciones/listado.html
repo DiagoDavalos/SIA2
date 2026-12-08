@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Renovaciones{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Renovaciones de letras</h3>
+  <a class="btn btn-primary" href="{{ url_for('renovaciones.nueva') }}"><i class="bi bi-arrow-repeat"></i> Nueva renovación</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Fecha</th><th>Cliente</th><th>Letra anterior</th><th>Vencía</th><th>Letra nueva</th><th>Nuevo vencimiento</th><th class="num">Transferido</th><th>Motivo</th></tr></thead>
+  <tbody>{% for r in renovaciones %}<tr><td>{{ r.fecha_renovacion|fecha }}</td><td>{{ r.cliente }}</td>
+    <td><a href="{{ url_for('letras.detalle', id_letra=r.id_letra_anterior) }}">{{ r.letra_anterior }}</a></td><td>{{ r.vencimiento_anterior|fecha }}</td>
+    <td><a href="{{ url_for('letras.detalle', id_letra=r.id_letra_nueva) }}">{{ r.letra_nueva }}</a></td><td>{{ r.vencimiento_nuevo|fecha }}</td>
+    <td class="num">{{ r.monto_transferido|soles }}</td><td>{{ r.motivo }}</td></tr>
+  {% else %}<tr><td colspan="8" class="text-center text-muted py-4">Aún no hay renovaciones.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
